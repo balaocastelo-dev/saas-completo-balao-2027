@@ -13,15 +13,51 @@ type Me = {
   permissions: string[];
 };
 
-const NAV_SECTIONS: Array<{ title: string; items: string[] }> = [
-  { title: "Visão geral", items: ["Dashboard", "Status dos serviços"] },
-  { title: "Vendas", items: ["Pedidos", "Orçamentos", "E-commerce"] },
-  { title: "Estoque", items: ["Produtos", "Movimentos", "Inventário"] },
-  { title: "Compras", items: ["Pedidos de compra", "Fornecedores"] },
-  { title: "Assistência técnica", items: ["Ordens de serviço", "Peças"] },
-  { title: "Financeiro", items: ["Contas a pagar", "Contas a receber", "Caixa"] },
-  { title: "CRM", items: ["Leads", "Oportunidades", "WhatsApp"] },
-  { title: "Administração", items: ["Usuários", "Perfis", "Auditoria"] },
+const NAV_SECTIONS: Array<{
+  title: string;
+  items: Array<{ label: string; href?: string }>;
+}> = [
+  { title: "Visão geral", items: [{ label: "Dashboard", href: "/" }] },
+  {
+    title: "Vendas",
+    items: [
+      { label: "Pedidos" },
+      { label: "Orçamentos" },
+      { label: "E-commerce" },
+    ],
+  },
+  {
+    title: "Estoque",
+    items: [
+      { label: "Produtos", href: "/products" },
+      { label: "Movimentos" },
+      { label: "Inventário" },
+    ],
+  },
+  {
+    title: "Compras",
+    items: [{ label: "Pedidos de compra" }, { label: "Fornecedores" }],
+  },
+  {
+    title: "Assistência técnica",
+    items: [{ label: "Ordens de serviço" }, { label: "Peças" }],
+  },
+  {
+    title: "Financeiro",
+    items: [
+      { label: "Contas a pagar" },
+      { label: "Contas a receber" },
+      { label: "Caixa" },
+    ],
+  },
+  {
+    title: "CRM",
+    items: [{ label: "Leads" }, { label: "Oportunidades" }, { label: "WhatsApp" }],
+  },
+  {
+    title: "Administração",
+    items: [{ label: "Usuários" }, { label: "Perfis" }, { label: "Auditoria" }],
+  },
 ];
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -66,11 +102,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               </p>
               {section.items.map((item) => (
                 <a
-                  key={item}
-                  href="#"
+                  key={item.label}
+                  href={item.href ?? "#"}
                   className="block rounded-md px-2 py-1.5 text-sm text-slate-300 hover:bg-white/5 hover:text-white"
                 >
-                  {item}
+                  {item.label}
                 </a>
               ))}
             </div>

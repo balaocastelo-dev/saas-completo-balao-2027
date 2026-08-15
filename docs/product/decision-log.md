@@ -33,3 +33,21 @@ Registro de decisões aprovadas pelo proprietário ao longo dos marcos.
   loja física) espelha a organização do site atual usando dados reais da
   empresa (endereço, telefone, horário, CNPJ). Catálogo de produtos
   permanece fictício até integração com o catálogo oficial.
+
+## 2026-08-15 — Marco 2 iniciado (catálogo e estoque)
+
+- Schema estendido com Category, Brand, Product, ProductVariant, PriceTable/
+  Price, Warehouse, StockMovement, SerialNumber, Lot, InventoryCount
+  (seção 23 do prompt mestre). Todo produto nasce com ao menos uma
+  `ProductVariant` (unidade vendável/estocável).
+- Estoque segue princípio de movimentos imutáveis (seção 10): saldo é sempre
+  derivado da soma de `StockMovement`, nunca um campo de quantidade editado
+  diretamente.
+- API: módulos `catalog` (produtos/categorias/marcas) e `stock` (recebimento
+  de compra, consumo de peça em OS, consulta de saldo e histórico de serial),
+  ambos protegidos por `SessionGuard` com escopo por tenant.
+- Backoffice: tela de produtos (listar/cadastrar) e detalhe do produto com
+  recebimento de estoque e consulta de números de série.
+- Seed populado com 6 produtos fictícios (2 serializados) já recebidos em
+  estoque, para validar o gate do Marco 2 assim que o Postgres local estiver
+  acessível (Docker Desktop ainda bloqueado nesta sessão).

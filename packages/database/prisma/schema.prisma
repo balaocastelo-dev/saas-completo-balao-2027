@@ -29,6 +29,16 @@ model Tenant {
   roles     Role[]
   auditLogs AuditLog[]
 
+  categories      Category[]
+  brands          Brand[]
+  products        Product[]
+  priceTables     PriceTable[]
+  warehouses      Warehouse[]
+  stockMovements  StockMovement[]
+  serialNumbers   SerialNumber[]
+  lots            Lot[]
+  inventoryCounts InventoryCount[]
+
   @@map("tenants")
 }
 
@@ -42,7 +52,7 @@ model Branch {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  tenant Tenant @relation(fields: [tenantId], references: [id])
+  tenant Tenant       @relation(fields: [tenantId], references: [id])
   users  UserBranch[]
 
   @@unique([tenantId, code])
@@ -65,8 +75,8 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  tenant  Tenant       @relation(fields: [tenantId], references: [id])
-  roles   UserRole[]
+  tenant   Tenant       @relation(fields: [tenantId], references: [id])
+  roles    UserRole[]
   branches UserBranch[]
   sessions Session[]
 
@@ -86,14 +96,14 @@ model UserBranch {
 }
 
 model Session {
-  id        String   @id @default(uuid())
-  userId    String   @map("user_id")
-  tokenHash String   @unique @map("token_hash")
-  userAgent String?  @map("user_agent")
-  ipAddress String?  @map("ip_address")
-  expiresAt DateTime @map("expires_at")
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  userAgent String?   @map("user_agent")
+  ipAddress String?   @map("ip_address")
+  expiresAt DateTime  @map("expires_at")
   revokedAt DateTime? @map("revoked_at")
-  createdAt DateTime @default(now()) @map("created_at")
+  createdAt DateTime  @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id])
 
@@ -168,4 +178,269 @@ model AuditLog {
 
   @@index([tenantId, entityType, entityId])
   @@map("audit_logs")
+}
+
+// ────────────────────────────────────────────────────────────────
+// Catálogo — Marco 2 (seção 9.4 do prompt mestre)
+// ────────────────────────────────────────────────────────────────
+
+model Category {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  parentId  String?  @map("parent_id")
+  name      String
+  slug      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant   Tenant     @relation(fields: [tenantId], references: [id])
+  parent   Category?  @relation("CategoryToCategory", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryToCategory")
+  products Product[]
+
+  @@unique([tenantId, slug])
+  @@map("categories")
+}
+
+model Brand {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  name      String
+  slug      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  products Product[]
+
+  @@unique([tenantId, slug])
+  @@map("brands")
+}
+
+enum ProductKind {
+  SIMPLE
+  VARIANT
+  KIT
+  SERVICE
+  SEMINOVO
+}
+
+model Product {
+  id           String      @id @default(uuid())
+  tenantId     String      @map("tenant_id")
+  categoryId   String?     @map("category_id")
+  brandId      String?     @map("brand_id")
+  name         String
+  description  String?
+  kind         ProductKind @default(SIMPLE)
+  isSerialized Boolean     @default(false) @map("is_serialized")
+  isActive     Boolean     @default(true) @map("is_active")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id])
+  category Category?        @relation(fields: [categoryId], references: [id])
+  brand    Brand?           @relation(fields: [brandId], references: [id])
+  variants ProductVariant[]
+
+  @@index([tenantId, isActive])
+  @@map("products")
+}
+
+model ProductVariant {
+  id         String   @id @default(uuid())
+  productId  String   @map("product_id")
+  sku        String
+  barcode    String? // EAN/GTIN
+  attributes Json? // ex: { "cor": "preto", "capacidade": "512GB" }
+  weightKg   Decimal? @map("weight_kg") @db.Decimal(10, 3)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  product        Product              @relation(fields: [productId], references: [id])
+  prices         Price[]
+  stockMovements StockMovement[]
+  serialNumbers  SerialNumber[]
+  lots           Lot[]
+  inventoryItems InventoryCountItem[]
+
+  @@unique([productId, sku])
+  @@map("product_variants")
+}
+
+model PriceTable {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  name      String
+  isDefault Boolean  @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant Tenant  @relation(fields: [tenantId], references: [id])
+  prices Price[]
+
+  @@map("price_tables")
+}
+
+model Price {
+  id               String    @id @default(uuid())
+  priceTableId     String    @map("price_table_id")
+  productVariantId String    @map("product_variant_id")
+  amountCents      Int       @map("amount_cents")
+  promoAmountCents Int?      @map("promo_amount_cents")
+  validFrom        DateTime? @map("valid_from")
+  validTo          DateTime? @map("valid_to")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  priceTable     PriceTable     @relation(fields: [priceTableId], references: [id])
+  productVariant ProductVariant @relation(fields: [productVariantId], references: [id])
+
+  @@unique([priceTableId, productVariantId])
+  @@map("prices")
+}
+
+// ────────────────────────────────────────────────────────────────
+// Estoque e rastreabilidade — Marco 2 (seção 10 do prompt mestre)
+// ────────────────────────────────────────────────────────────────
+
+model Warehouse {
+  id       String  @id @default(uuid())
+  tenantId String  @map("tenant_id")
+  branchId String? @map("branch_id")
+  name     String
+  code     String
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  stockMovements  StockMovement[]
+  serialNumbers   SerialNumber[]
+  inventoryCounts InventoryCount[]
+
+  @@unique([tenantId, code])
+  @@map("warehouses")
+}
+
+enum StockMovementType {
+  PURCHASE_IN
+  SALE_OUT
+  RESERVATION
+  RESERVATION_RELEASE
+  TRANSFER_OUT
+  TRANSFER_IN
+  SERVICE_IN
+  SERVICE_OUT
+  SERVICE_PART_CONSUMPTION
+  RETURN_CUSTOMER
+  RETURN_SUPPLIER
+  ADJUSTMENT
+  LOSS
+  DAMAGE
+  DEMO
+  WARRANTY
+  CONSIGNMENT
+  SCRAP
+}
+
+// Movimentos imutáveis — nunca atualizar somente um campo de saldo.
+model StockMovement {
+  id               String            @id @default(uuid())
+  tenantId         String            @map("tenant_id")
+  warehouseId      String            @map("warehouse_id")
+  productVariantId String            @map("product_variant_id")
+  serialNumberId   String?           @map("serial_number_id")
+  lotId            String?           @map("lot_id")
+  type             StockMovementType
+  quantity         Int // sempre positivo; a direção é definida pelo `type`
+  unitCostCents    Int?              @map("unit_cost_cents")
+  documentType     String?           @map("document_type") // ex: PurchaseOrder, SalesOrder, ServiceOrder
+  documentId       String?           @map("document_id")
+  reason           String?
+  userId           String?           @map("user_id")
+  createdAt        DateTime          @default(now()) @map("created_at")
+
+  tenant         Tenant         @relation(fields: [tenantId], references: [id])
+  warehouse      Warehouse      @relation(fields: [warehouseId], references: [id])
+  productVariant ProductVariant @relation(fields: [productVariantId], references: [id])
+  serialNumber   SerialNumber?  @relation(fields: [serialNumberId], references: [id])
+  lot            Lot?           @relation(fields: [lotId], references: [id])
+
+  @@index([tenantId, productVariantId])
+  @@index([tenantId, warehouseId])
+  @@map("stock_movements")
+}
+
+enum SerialStatus {
+  IN_STOCK
+  RESERVED
+  SOLD
+  IN_SERVICE
+  DEFECTIVE
+  SCRAPPED
+  RMA
+}
+
+model SerialNumber {
+  id               String       @id @default(uuid())
+  tenantId         String       @map("tenant_id")
+  productVariantId String       @map("product_variant_id")
+  warehouseId      String?      @map("warehouse_id")
+  serial           String
+  status           SerialStatus @default(IN_STOCK)
+  supplierRef      String?      @map("supplier_ref")
+  createdAt        DateTime     @default(now()) @map("created_at")
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id])
+  productVariant ProductVariant  @relation(fields: [productVariantId], references: [id])
+  warehouse      Warehouse?      @relation(fields: [warehouseId], references: [id])
+  movements      StockMovement[]
+
+  @@unique([tenantId, serial])
+  @@map("serial_numbers")
+}
+
+model Lot {
+  id               String    @id @default(uuid())
+  tenantId         String    @map("tenant_id")
+  productVariantId String    @map("product_variant_id")
+  lotCode          String    @map("lot_code")
+  expiresAt        DateTime? @map("expires_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id])
+  productVariant ProductVariant  @relation(fields: [productVariantId], references: [id])
+  movements      StockMovement[]
+
+  @@unique([tenantId, productVariantId, lotCode])
+  @@map("lots")
+}
+
+enum InventoryCountStatus {
+  OPEN
+  COUNTING
+  RECONCILED
+  APPROVED
+}
+
+model InventoryCount {
+  id          String               @id @default(uuid())
+  tenantId    String               @map("tenant_id")
+  warehouseId String               @map("warehouse_id")
+  status      InventoryCountStatus @default(OPEN)
+  startedAt   DateTime             @default(now()) @map("started_at")
+  closedAt    DateTime?            @map("closed_at")
+
+  tenant    Tenant               @relation(fields: [tenantId], references: [id])
+  warehouse Warehouse            @relation(fields: [warehouseId], references: [id])
+  items     InventoryCountItem[]
+
+  @@map("inventory_counts")
+}
+
+model InventoryCountItem {
+  id               String  @id @default(uuid())
+  inventoryCountId String  @map("inventory_count_id")
+  productVariantId String  @map("product_variant_id")
+  expectedQuantity Int     @map("expected_quantity")
+  countedQuantity  Int?    @map("counted_quantity")
+  reason           String?
+
+  inventoryCount InventoryCount @relation(fields: [inventoryCountId], references: [id])
+  productVariant ProductVariant @relation(fields: [productVariantId], references: [id])
+
+  @@map("inventory_count_items")
 }
