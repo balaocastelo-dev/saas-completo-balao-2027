@@ -47,18 +47,39 @@ pnpm setup
 pnpm dev
 ```
 
-## Status atual — Marco 1 (fundação local)
+## Status atual — Marcos 1 a 6 construídos, aguardando validação com banco real
 
-- [x] Monorepo pnpm + Turborepo
-- [x] Storefront com identidade visual real (logo e paleta de balao.info) — `:3007`
-- [x] Backoffice inicial com login e dashboard — `:3008`
-- [x] API central (NestJS) com `/health` e autenticação por sessão — `:3333`
-- [x] Schema Prisma (tenant, filial, usuários, RBAC, auditoria) + seed demo
+- [x] **Marco 1 — Fundação**: monorepo, storefront com identidade visual real
+      (logo e paleta de balao.info) — `:3007`, backoffice com login/dashboard
+      — `:3008`, API (NestJS) com `/health` e sessão por cookie — `:3333`,
+      RBAC (tenant/filial/usuários/perfis/permissões), auditoria.
+- [x] **Marco 2 — Catálogo e estoque**: produtos/variantes/categorias/marcas,
+      depósitos, movimentos de estoque imutáveis, números de série, lotes,
+      inventário. Telas de produto e recebimento no backoffice.
+- [x] **Marco 3 — Vendas**: orçamento → confirmado → pago (baixa de estoque
+      com bloqueio de saldo negativo, gera contas a receber e comissão);
+      carrinho e checkout manual/WhatsApp na loja.
+- [x] **Marco 4 — Compras e financeiro**: pedido de compra → recebimento
+      (gera entrada de estoque e conta a pagar), contas a pagar/receber com
+      baixa de parcela.
+- [x] **Marco 5 — Assistência técnica**: OS com diagnóstico, orçamento,
+      consumo de peça com rastreio de serial (reutiliza o módulo de estoque).
+- [x] **Marco 6 — CRM e comissão**: leads, funil de oportunidades, regras e
+      lançamentos de comissão.
 - [x] Docker Compose (PostgreSQL, Redis, MinIO, Mailpit) — arquivo pronto
-- [ ] Docker Desktop não respondeu no ambiente local durante esta sessão; ver
+- [ ] **Docker Desktop não respondeu nesta máquina durante a sessão**; ver
       [`docs/runbooks/docker-desktop.md`](docs/runbooks/docker-desktop.md).
-      Sem ele, login/seed ainda não podem ser validados de ponta a ponta.
-- [ ] Testes automatizados (Marco 1)
+      Todo o backend acima compila e sobe (health "degraded" sem banco), mas
+      login/seed/fluxos completos ainda não foram validados ponta a ponta
+      contra um Postgres real.
+- [ ] Testes automatizados
+- [ ] Marcos 7-9 (WhatsApp, entregas, marketing/URA) — ainda não iniciados;
+      entram como adaptadores em modo mock/manual conforme o prompt mestre.
+
+Simplificações registradas em `docs/product/decision-log.md`: orçamento e
+pedido de venda compartilham o mesmo registro; checkout público ainda usa
+handoff manual via WhatsApp em vez de criar `SalesOrder` via API (que exige
+desenho de autenticação de convidado).
 
 ## Licença e dados
 
