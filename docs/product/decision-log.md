@@ -2,6 +2,31 @@
 
 Registro de decisões aprovadas pelo proprietário ao longo dos marcos.
 
+## 2026-08-15 — Docker Desktop destravado e stack validada ponta a ponta
+
+- Causa raiz do bloqueio: três arquivos internos de socket do Docker Desktop
+  (`dockerInference`, `dockerEthernetVfkit`, `userAnalyticsOtlpHttp.sock` em
+  `AppData\Local\Docker\run\`) ficaram com reparse points corrompidos após um
+  fechamento malsucedido, travando toda inicialização com erro fatal
+  registrado em `com.docker.backend.exe.log`. Nenhuma ferramenta em modo
+  usuário conseguiu remover os arquivos (delete, rename, robocopy /MIR,
+  takeown/icacls falharam identicamente). Reiniciar o Windows (autorizado
+  pelo proprietário) resolveu — no boot seguinte o Docker Desktop subiu
+  normalmente e o daemon respondeu.
+- `docker compose up -d` (Postgres, Redis, MinIO, Mailpit) e
+  `prisma migrate dev --name init` rodaram sem erros contra o banco real.
+- Seed executado com sucesso: 6 usuários demo, 6 produtos (2 serializados)
+  recebidos em estoque, cliente/fornecedor/regra de comissão/pipeline demo.
+- Validação end-to-end confirmada no navegador:
+  - `/health` retorna `{"status":"ok"}` com Postgres.
+  - Login no backoffice (Argon2id + sessão) funciona com `owner@balao.demo`.
+  - Produto serializado mostra saldo correto (2) e ambos os seriais `IN_STOCK`.
+  - Jornada de venda completa: orçamento → confirmado → pago — estoque do
+    Mouse Gamer baixou de 20 para 19 via `SALE_OUT`, e uma conta a receber
+    foi criada automaticamente já marcada como paga.
+- Gate do Marco 1, 2 e 3 (seção 29 do prompt mestre) considerado cumprido
+  com evidência real, não apenas compilação.
+
 ## 2026-08-15 — Início do Marco 1 (Fundação local)
 
 - Stack confirmada conforme prompt mestre: pnpm workspaces + Turborepo, TypeScript

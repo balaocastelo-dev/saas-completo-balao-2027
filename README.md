@@ -74,13 +74,13 @@ pnpm dev
       manual (idea → publicado). URA e OAuth de redes sociais **não
       iniciados** — dependem de Docker (Asterisk) e de um desenho dedicado
       de conexões/tokens (seção 24), respectivamente.
-- [x] Docker Compose (PostgreSQL, Redis, MinIO, Mailpit) — arquivo pronto
-- [ ] **Docker Desktop não respondeu nesta máquina durante toda a sessão**;
-      ver [`docs/runbooks/docker-desktop.md`](docs/runbooks/docker-desktop.md).
-      As 10 áreas da API sobem juntas sem erro (72 rotas, 0 erros de DI;
-      `/health` reporta "degraded" sem banco), mas login/seed/fluxos
-      completos ainda não foram validados ponta a ponta contra um Postgres
-      real.
+- [x] Docker Compose (PostgreSQL, Redis, MinIO, Mailpit) — **rodando e validado**
+- [x] **Banco real conectado e testado ponta a ponta**: `prisma migrate dev` +
+      seed aplicados contra Postgres real; login funcionando; jornada
+      completa de venda (orçamento → pago) confirmada com baixa de estoque
+      e geração automática de conta a receber. Causa do bloqueio anterior do
+      Docker Desktop (arquivos de socket corrompidos) documentada em
+      `docs/product/decision-log.md`.
 - [ ] Testes automatizados
 - [ ] Marco 10 (migração/homologação/produção) — não se aplica ainda.
 
