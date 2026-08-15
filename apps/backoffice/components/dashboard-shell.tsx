@@ -21,9 +21,8 @@ const NAV_SECTIONS: Array<{
   {
     title: "Vendas",
     items: [
-      { label: "Pedidos" },
-      { label: "Orçamentos" },
-      { label: "E-commerce" },
+      { label: "Pedidos", href: "/orders" },
+      { label: "Clientes", href: "/customers" },
     ],
   },
   {
@@ -36,23 +35,22 @@ const NAV_SECTIONS: Array<{
   },
   {
     title: "Compras",
-    items: [{ label: "Pedidos de compra" }, { label: "Fornecedores" }],
-  },
-  {
-    title: "Assistência técnica",
-    items: [{ label: "Ordens de serviço" }, { label: "Peças" }],
-  },
-  {
-    title: "Financeiro",
     items: [
-      { label: "Contas a pagar" },
-      { label: "Contas a receber" },
-      { label: "Caixa" },
+      { label: "Pedidos de compra", href: "/purchase-orders" },
+      { label: "Fornecedores", href: "/suppliers" },
     ],
   },
   {
+    title: "Assistência técnica",
+    items: [{ label: "Ordens de serviço", href: "/service-orders" }],
+  },
+  {
+    title: "Financeiro",
+    items: [{ label: "Contas a pagar/receber", href: "/finance" }],
+  },
+  {
     title: "CRM",
-    items: [{ label: "Leads" }, { label: "Oportunidades" }, { label: "WhatsApp" }],
+    items: [{ label: "Leads e oportunidades", href: "/crm" }],
   },
   {
     title: "Administração",

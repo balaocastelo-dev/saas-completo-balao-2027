@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { TopBar } from "@/components/top-bar";
+import { CartLink } from "@/components/cart-link";
 
 const NAV_ITEMS = [
   { label: "Computadores", href: "#" },
@@ -37,6 +38,8 @@ export function SiteHeader() {
             className="w-full rounded-md border border-panel-border bg-black/30 px-4 py-2 text-sm text-white placeholder:text-muted focus:border-brand focus:outline-none"
           />
         </div>
+
+        <CartLink />
 
         <a
           href="https://wa.me/5519987510267"

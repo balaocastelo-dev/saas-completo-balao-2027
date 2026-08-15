@@ -1,6 +1,11 @@
+"use client";
+
 import { DemoProduct, formatBRL } from "@/lib/demo-products";
+import { useCart } from "@/lib/cart-context";
 
 export function ProductCard({ product }: { product: DemoProduct }) {
+  const { addItem } = useCart();
+
   return (
     <div className="group flex flex-col rounded-lg border border-panel-border bg-panel p-4 transition hover:border-brand/60">
       <div className="relative mb-3 flex h-32 items-center justify-center rounded-md bg-white/5 text-xs text-muted">
@@ -27,7 +32,10 @@ export function ProductCard({ product }: { product: DemoProduct }) {
           {formatBRL(product.price)}
         </span>
       </div>
-      <button className="mt-3 rounded-md bg-brand py-2 text-sm font-medium text-white transition group-hover:bg-brand-dark">
+      <button
+        onClick={() => addItem(product)}
+        className="mt-3 rounded-md bg-brand py-2 text-sm font-medium text-white transition group-hover:bg-brand-dark"
+      >
         Adicionar ao carrinho
       </button>
     </div>

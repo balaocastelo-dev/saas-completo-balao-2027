@@ -304,6 +304,84 @@ async function main() {
     }
   }
 
+  // ── CRM, vendedores e comissão (Marco 6) ─────────────────────────
+  const vendedor = await prisma.user.findUnique({
+    where: { tenantId_email: { tenantId: tenant.id, email: "vendedor@balao.demo" } },
+  });
+  if (vendedor) {
+    await prisma.sellerProfile.upsert({
+      where: { userId: vendedor.id },
+      update: {},
+      create: { userId: vendedor.id, tenantId: tenant.id, team: "Loja Matriz" },
+    });
+  }
+
+  const existingRule = await prisma.commissionRule.findFirst({
+    where: { tenantId: tenant.id, name: "Comissão padrão (demo)" },
+  });
+  if (!existingRule) {
+    await prisma.commissionRule.create({
+      data: {
+        tenantId: tenant.id,
+        name: "Comissão padrão (demo)",
+        basis: "REVENUE",
+        percent: 5,
+        validFrom: new Date(),
+      },
+    });
+  }
+
+  const existingPipeline = await prisma.pipeline.findFirst({
+    where: { tenantId: tenant.id, name: "Varejo" },
+  });
+  if (!existingPipeline) {
+    await prisma.pipeline.create({
+      data: {
+        tenantId: tenant.id,
+        name: "Varejo",
+        stages: {
+          create: ["Novo", "Contato", "Proposta", "Negociação", "Fechado"].map((name, order) => ({
+            name,
+            order,
+          })),
+        },
+      },
+    });
+  }
+
+  // ── Clientes e fornecedores demo (Marcos 3/4) ────────────────────
+  const existingCustomer = await prisma.customer.findFirst({
+    where: { tenantId: tenant.id, name: "Cliente Fictício Demo" },
+  });
+  if (!existingCustomer) {
+    await prisma.customer.create({
+      data: {
+        tenantId: tenant.id,
+        name: "Cliente Fictício Demo",
+        kind: "INDIVIDUAL",
+        document: "000.000.000-00",
+        email: "cliente.demo@balao.demo",
+        phone: "(19) 90000-0000",
+      },
+    });
+  }
+
+  const existingSupplier = await prisma.supplier.findFirst({
+    where: { tenantId: tenant.id, name: "Fornecedor Fictício Demo" },
+  });
+  if (!existingSupplier) {
+    await prisma.supplier.create({
+      data: {
+        tenantId: tenant.id,
+        name: "Fornecedor Fictício Demo",
+        document: "00.000.000/0001-00",
+        email: "fornecedor.demo@balao.demo",
+        phone: "(19) 3000-0000",
+        paymentTerms: "30 dias",
+      },
+    });
+  }
+
   console.log("Seed concluído. Usuários de demonstração (senha: %s):", DEMO_PASSWORD);
   for (const u of demoUsers) {
     console.log(`  - ${u.email} (${u.roleKey})`);
