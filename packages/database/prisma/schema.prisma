@@ -64,6 +64,7 @@ model Tenant {
   commissionEntries     CommissionEntry[]
   inboxes               Inbox[]
   conversations         Conversation[]
+  shipments             Shipment[]
 
   @@map("tenants")
 }
@@ -629,6 +630,7 @@ model SalesOrder {
   returns            Return[]
   accountsReceivable AccountReceivable[]
   commissionEntries  CommissionEntry[]
+  shipments          Shipment[]
 
   @@index([tenantId, status])
   @@map("sales_orders")
@@ -1353,4 +1355,81 @@ model Message {
   conversation Conversation @relation(fields: [conversationId], references: [id])
 
   @@map("messages")
+}
+
+// ────────────────────────────────────────────────────────────────
+// Entregas — Marco 8 (seção 20)
+// Nasce apenas em modo manual: sem credenciais de Correios/Melhor
+// Envio/99, o único registro possível é o operador copiando dados,
+// custo e status manualmente. Ver docs/adr/0003-shipment-manual.md.
+// ────────────────────────────────────────────────────────────────
+
+enum ShipmentProviderKey {
+  MANUAL
+  MELHOR_ENVIO
+  CORREIOS
+  NOVENTA_E_NOVE
+}
+
+enum ShipmentMode {
+  PICKUP
+  LOCAL_DELIVERY
+  NATIONAL_SHIPPING
+}
+
+enum ShipmentStatus {
+  PENDING
+  QUOTED
+  LABEL_GENERATED
+  IN_TRANSIT
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+model Shipment {
+  id             String              @id @default(uuid())
+  tenantId       String              @map("tenant_id")
+  salesOrderId   String?             @map("sales_order_id")
+  serviceOrderId String?             @map("service_order_id")
+  providerKey    ShipmentProviderKey @default(MANUAL)
+  mode           ShipmentMode        @default(LOCAL_DELIVERY)
+  status         ShipmentStatus      @default(PENDING)
+  trackingCode   String?             @map("tracking_code")
+  costCents      Int?                @map("cost_cents")
+  destination    String
+  createdAt      DateTime            @default(now()) @map("created_at")
+
+  tenant     Tenant            @relation(fields: [tenantId], references: [id])
+  salesOrder SalesOrder?       @relation(fields: [salesOrderId], references: [id])
+  packages   ShipmentPackage[]
+  events     ShipmentEvent[]
+
+  @@map("shipments")
+}
+
+model ShipmentPackage {
+  id                 String   @id @default(uuid())
+  shipmentId         String   @map("shipment_id")
+  weightKg           Decimal? @map("weight_kg") @db.Decimal(10, 3)
+  lengthCm           Decimal? @map("length_cm") @db.Decimal(10, 2)
+  widthCm            Decimal? @map("width_cm") @db.Decimal(10, 2)
+  heightCm           Decimal? @map("height_cm") @db.Decimal(10, 2)
+  declaredValueCents Int?     @map("declared_value_cents")
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id])
+
+  @@map("shipment_packages")
+}
+
+model ShipmentEvent {
+  id          String         @id @default(uuid())
+  shipmentId  String         @map("shipment_id")
+  status      ShipmentStatus
+  description String?
+  occurredAt  DateTime       @default(now()) @map("occurred_at")
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id])
+
+  @@map("shipment_events")
 }

@@ -49,6 +49,10 @@ const NAV_SECTIONS: Array<{
     items: [{ label: "Contas a pagar/receber", href: "/finance" }],
   },
   {
+    title: "Entregas",
+    items: [{ label: "Expedição e remessas", href: "/shipping" }],
+  },
+  {
     title: "CRM",
     items: [
       { label: "Leads e oportunidades", href: "/crm" },
