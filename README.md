@@ -50,11 +50,15 @@ pnpm dev
 ## Status atual — Marco 1 (fundação local)
 
 - [x] Monorepo pnpm + Turborepo
-- [x] Storefront inicial com catálogo fictício e página `/health`
-- [ ] Docker Compose (PostgreSQL, Redis, MinIO, Mailpit)
-- [ ] Autenticação, tenant, filial, usuários, perfis, auditoria
-- [ ] API central (NestJS) com health check
-- [ ] Backoffice inicial
+- [x] Storefront com identidade visual real (logo e paleta de balao.info) — `:3007`
+- [x] Backoffice inicial com login e dashboard — `:3008`
+- [x] API central (NestJS) com `/health` e autenticação por sessão — `:3333`
+- [x] Schema Prisma (tenant, filial, usuários, RBAC, auditoria) + seed demo
+- [x] Docker Compose (PostgreSQL, Redis, MinIO, Mailpit) — arquivo pronto
+- [ ] Docker Desktop não respondeu no ambiente local durante esta sessão; ver
+      [`docs/runbooks/docker-desktop.md`](docs/runbooks/docker-desktop.md).
+      Sem ele, login/seed ainda não podem ser validados de ponta a ponta.
+- [ ] Testes automatizados (Marco 1)
 
 ## Licença e dados
 

@@ -67,6 +67,40 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  apps/backoffice:
+    dependencies:
+      next:
+        specifier: 14.2.18
+        version: 14.2.18(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.1
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/node':
+        specifier: ^20.17.9
+        version: 20.19.43
+      '@types/react':
+        specifier: ^18.3.12
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ^18.3.1
+        version: 18.3.7(@types/react@18.3.31)
+      autoprefixer:
+        specifier: ^10.4.20
+        version: 10.5.4(postcss@8.5.26)
+      postcss:
+        specifier: ^8.4.49
+        version: 8.5.26
+      tailwindcss:
+        specifier: ^3.4.15
+        version: 3.4.19(tsx@4.23.12)
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
   apps/storefront:
     dependencies:
       next:
@@ -120,6 +154,9 @@ importers:
         specifier: ^5.22.0
         version: 5.22.0(prisma@5.22.0)
     devDependencies:
+      '@types/node':
+        specifier: ^20.17.9
+        version: 20.19.43
       prisma:
         specifier: ^5.22.0
         version: 5.22.0

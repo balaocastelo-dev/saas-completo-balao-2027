@@ -6,6 +6,18 @@
       "runtimeExecutable": "C:\\Users\\user\\AppData\\Roaming\\npm\\pnpm.cmd",
       "runtimeArgs": ["--filter", "@balao/storefront", "dev"],
       "port": 3007
+    },
+    {
+      "name": "backoffice",
+      "runtimeExecutable": "C:\\Users\\user\\AppData\\Roaming\\npm\\pnpm.cmd",
+      "runtimeArgs": ["--filter", "@balao/backoffice", "dev"],
+      "port": 3008
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "C:\\Users\\user\\AppData\\Roaming\\npm\\pnpm.cmd",
+      "runtimeArgs": ["--filter", "@balao/api", "dev"],
+      "port": 3333
     }
   ]
 }
