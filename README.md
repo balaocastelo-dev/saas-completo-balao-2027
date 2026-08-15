@@ -66,20 +66,30 @@ pnpm dev
       consumo de peça com rastreio de serial (reutiliza o módulo de estoque).
 - [x] **Marco 6 — CRM e comissão**: leads, funil de oportunidades, regras e
       lançamentos de comissão.
+- [x] **Marco 7 — WhatsApp**: inbox multiatendente em modo `MOCK` (sandbox) —
+      sem credenciais, nenhuma mensagem real é enviada.
+- [x] **Marco 8 — Entregas**: remessas em modo manual (retirada/entrega
+      local/envio nacional) com trilha de eventos de status.
+- [x] **Marco 9 — Marketing (parcial)**: calendário de conteúdo em modo
+      manual (idea → publicado). URA e OAuth de redes sociais **não
+      iniciados** — dependem de Docker (Asterisk) e de um desenho dedicado
+      de conexões/tokens (seção 24), respectivamente.
 - [x] Docker Compose (PostgreSQL, Redis, MinIO, Mailpit) — arquivo pronto
-- [ ] **Docker Desktop não respondeu nesta máquina durante a sessão**; ver
-      [`docs/runbooks/docker-desktop.md`](docs/runbooks/docker-desktop.md).
-      Todo o backend acima compila e sobe (health "degraded" sem banco), mas
-      login/seed/fluxos completos ainda não foram validados ponta a ponta
-      contra um Postgres real.
+- [ ] **Docker Desktop não respondeu nesta máquina durante toda a sessão**;
+      ver [`docs/runbooks/docker-desktop.md`](docs/runbooks/docker-desktop.md).
+      As 10 áreas da API sobem juntas sem erro (72 rotas, 0 erros de DI;
+      `/health` reporta "degraded" sem banco), mas login/seed/fluxos
+      completos ainda não foram validados ponta a ponta contra um Postgres
+      real.
 - [ ] Testes automatizados
-- [ ] Marcos 7-9 (WhatsApp, entregas, marketing/URA) — ainda não iniciados;
-      entram como adaptadores em modo mock/manual conforme o prompt mestre.
+- [ ] Marco 10 (migração/homologação/produção) — não se aplica ainda.
 
-Simplificações registradas em `docs/product/decision-log.md`: orçamento e
-pedido de venda compartilham o mesmo registro; checkout público ainda usa
-handoff manual via WhatsApp em vez de criar `SalesOrder` via API (que exige
-desenho de autenticação de convidado).
+Simplificações registradas em `docs/product/decision-log.md` e nos ADRs
+(`docs/adr/`): orçamento e pedido de venda compartilham o mesmo registro;
+checkout público usa handoff manual via WhatsApp em vez de criar
+`SalesOrder` via API (exige desenho de autenticação de convidado); WhatsApp,
+entregas e marketing nascem 100% manuais/mock, sem nenhuma credencial real
+conectada.
 
 ## Licença e dados
 
