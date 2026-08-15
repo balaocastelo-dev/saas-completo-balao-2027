@@ -50,7 +50,10 @@ const NAV_SECTIONS: Array<{
   },
   {
     title: "CRM",
-    items: [{ label: "Leads e oportunidades", href: "/crm" }],
+    items: [
+      { label: "Leads e oportunidades", href: "/crm" },
+      { label: "WhatsApp (sandbox)", href: "/inbox" },
+    ],
   },
   {
     title: "Administração",
