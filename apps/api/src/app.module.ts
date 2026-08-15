@@ -11,6 +11,7 @@ import { ServiceOrdersModule } from "./service-orders/service-orders.module";
 import { CrmModule } from "./crm/crm.module";
 import { MessagingModule } from "./messaging/messaging.module";
 import { ShippingModule } from "./shipping/shipping.module";
+import { MarketingModule } from "./marketing/marketing.module";
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { ShippingModule } from "./shipping/shipping.module";
     CrmModule,
     MessagingModule,
     ShippingModule,
+    MarketingModule,
   ],
 })
 export class AppModule {}

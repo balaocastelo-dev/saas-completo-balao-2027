@@ -53,6 +53,10 @@ const NAV_SECTIONS: Array<{
     items: [{ label: "Expedição e remessas", href: "/shipping" }],
   },
   {
+    title: "Marketing",
+    items: [{ label: "Calendário de conteúdo", href: "/marketing" }],
+  },
+  {
     title: "CRM",
     items: [
       { label: "Leads e oportunidades", href: "/crm" },

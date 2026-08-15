@@ -65,6 +65,8 @@ model Tenant {
   inboxes               Inbox[]
   conversations         Conversation[]
   shipments             Shipment[]
+  campaigns             Campaign[]
+  contentItems          ContentItem[]
 
   @@map("tenants")
 }
@@ -1432,4 +1434,64 @@ model ShipmentEvent {
   shipment Shipment @relation(fields: [shipmentId], references: [id])
 
   @@map("shipment_events")
+}
+
+// ────────────────────────────────────────────────────────────────
+// Marketing e redes sociais — Marco 9 (seção 18)
+// Nasce apenas em modo manual: sem OAuth configurado com nenhuma
+// plataforma, a publicação é feita fora do sistema e o link é
+// colado aqui como registro (checklist manual — seção 18 permite
+// explicitamente esse modo). Ver docs/adr/0004-marketing-manual.md.
+// ────────────────────────────────────────────────────────────────
+
+enum SocialChannel {
+  INSTAGRAM
+  FACEBOOK
+  TIKTOK
+  YOUTUBE
+  GOOGLE_BUSINESS
+  OTHER
+}
+
+enum ContentItemStatus {
+  IDEA
+  DRAFT
+  REVIEW
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  ERROR
+}
+
+model Campaign {
+  id          String    @id @default(uuid())
+  tenantId    String    @map("tenant_id")
+  name        String
+  description String?
+  startsAt    DateTime? @map("starts_at")
+  endsAt      DateTime? @map("ends_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id])
+  contentItems ContentItem[]
+
+  @@map("campaigns")
+}
+
+model ContentItem {
+  id           String            @id @default(uuid())
+  tenantId     String            @map("tenant_id")
+  campaignId   String?           @map("campaign_id")
+  channel      SocialChannel
+  caption      String
+  status       ContentItemStatus @default(IDEA)
+  scheduledFor DateTime?         @map("scheduled_for")
+  publishedUrl String?           @map("published_url")
+  ownerId      String?           @map("owner_id")
+  createdAt    DateTime          @default(now()) @map("created_at")
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  campaign Campaign? @relation(fields: [campaignId], references: [id])
+
+  @@map("content_items")
 }
