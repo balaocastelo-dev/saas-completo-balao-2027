@@ -1,0 +1,24 @@
+{
+  "name": "saas-balao",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SaaS/ERP/CRM omnichannel - Balão da Informática Castelo",
+  "scripts": {
+    "setup": "pnpm install",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "db:seed": "pnpm --filter @balao/database db:seed",
+    "db:migrate": "pnpm --filter @balao/database db:migrate",
+    "reset:demo": "pnpm --filter @balao/database db:reset"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  },
+  "packageManager": "pnpm@11.21.0",
+  "engines": {
+    "node": ">=20"
+  }
+}

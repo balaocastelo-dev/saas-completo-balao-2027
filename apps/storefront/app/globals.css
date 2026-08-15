@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-brand: #f97316;
+  --color-brand-dark: #c2410c;
+  --color-brand-light: #fed7aa;
+}
+
+body {
+  background-color: #f8fafc;
+}

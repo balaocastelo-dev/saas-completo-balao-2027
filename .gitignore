@@ -1,0 +1,16 @@
+node_modules/
+.next/
+dist/
+build/
+.turbo/
+.env
+.env.local
+*.log
+.DS_Store
+coverage/
+.pnpm-store/
+prisma/generated/
+playwright-report/
+test-results/
+.vscode/*
+!.vscode/extensions.json
