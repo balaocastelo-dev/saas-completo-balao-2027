@@ -39,6 +39,30 @@ model Tenant {
   lots            Lot[]
   inventoryCounts InventoryCount[]
 
+  customers             Customer[]
+  suppliers             Supplier[]
+  sellerProfiles        SellerProfile[]
+  salesOrders           SalesOrder[]
+  payments              Payment[]
+  purchaseRequests      PurchaseRequest[]
+  purchaseOrders        PurchaseOrder[]
+  costCenters           CostCenter[]
+  accountsPayable       AccountPayable[]
+  accountsReceivable    AccountReceivable[]
+  installments          Installment[]
+  cashAccounts          CashAccount[]
+  cashSessions          CashSession[]
+  financialTransactions FinancialTransaction[]
+  equipments            Equipment[]
+  serviceOrders         ServiceOrder[]
+  rmas                  Rma[]
+  pipelines             Pipeline[]
+  leads                 Lead[]
+  opportunities         Opportunity[]
+  activities            Activity[]
+  commissionRules       CommissionRule[]
+  commissionEntries     CommissionEntry[]
+
   @@map("tenants")
 }
 
@@ -75,10 +99,11 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  tenant   Tenant       @relation(fields: [tenantId], references: [id])
-  roles    UserRole[]
-  branches UserBranch[]
-  sessions Session[]
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  roles         UserRole[]
+  branches      UserBranch[]
+  sessions      Session[]
+  sellerProfile SellerProfile?
 
   @@unique([tenantId, email])
   @@map("users")
@@ -260,6 +285,11 @@ model ProductVariant {
   serialNumbers  SerialNumber[]
   lots           Lot[]
   inventoryItems InventoryCountItem[]
+
+  salesOrderItems      SalesOrderItem[]
+  purchaseRequestItems PurchaseRequestItem[]
+  purchaseOrderItems   PurchaseOrderItem[]
+  serviceParts         ServicePart[]
 
   @@unique([productId, sku])
   @@map("product_variants")
@@ -443,4 +473,796 @@ model InventoryCountItem {
   productVariant ProductVariant @relation(fields: [productVariantId], references: [id])
 
   @@map("inventory_count_items")
+}
+
+// ────────────────────────────────────────────────────────────────
+// Clientes e fornecedores — Marco 3/4 (seção 9.1 e 9.3)
+// ────────────────────────────────────────────────────────────────
+
+enum PersonKind {
+  INDIVIDUAL
+  COMPANY
+}
+
+model Customer {
+  id               String     @id @default(uuid())
+  tenantId         String     @map("tenant_id")
+  kind             PersonKind @default(INDIVIDUAL)
+  document         String? // CPF/CNPJ
+  name             String
+  tradeName        String?    @map("trade_name")
+  email            String?
+  phone            String?
+  creditLimitCents Int?       @map("credit_limit_cents")
+  ownerId          String?    @map("owner_id") // vendedor responsável
+  createdAt        DateTime   @default(now()) @map("created_at")
+
+  tenant             Tenant              @relation(fields: [tenantId], references: [id])
+  addresses          CustomerAddress[]
+  contacts           CustomerContact[]
+  salesOrders        SalesOrder[]
+  serviceOrders      ServiceOrder[]
+  equipments         Equipment[]
+  accountsReceivable AccountReceivable[]
+  opportunities      Opportunity[]
+
+  @@index([tenantId, document])
+  @@map("customers")
+}
+
+model CustomerAddress {
+  id         String  @id @default(uuid())
+  customerId String  @map("customer_id")
+  label      String?
+  street     String
+  number     String?
+  complement String?
+  district   String?
+  city       String
+  state      String
+  zipCode    String  @map("zip_code")
+  isDefault  Boolean @default(false) @map("is_default")
+
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@map("customer_addresses")
+}
+
+model CustomerContact {
+  id         String  @id @default(uuid())
+  customerId String  @map("customer_id")
+  type       String // phone | email
+  value      String
+  isPrimary  Boolean @default(false) @map("is_primary")
+
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@map("customer_contacts")
+}
+
+model Supplier {
+  id           String   @id @default(uuid())
+  tenantId     String   @map("tenant_id")
+  document     String?
+  name         String
+  tradeName    String?  @map("trade_name")
+  email        String?
+  phone        String?
+  paymentTerms String?  @map("payment_terms")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  purchaseOrders  PurchaseOrder[]
+  accountsPayable AccountPayable[]
+
+  @@map("suppliers")
+}
+
+model SellerProfile {
+  id               String   @id @default(uuid())
+  userId           String   @unique @map("user_id")
+  tenantId         String   @map("tenant_id")
+  team             String?
+  monthlyGoalCents Int?     @map("monthly_goal_cents")
+  supervisorId     String?  @map("supervisor_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  tenant            Tenant            @relation(fields: [tenantId], references: [id])
+  user              User              @relation(fields: [userId], references: [id])
+  commissionEntries CommissionEntry[]
+
+  @@map("seller_profiles")
+}
+
+// ────────────────────────────────────────────────────────────────
+// Vendas e e-commerce — Marco 3 (seção 12)
+// Orçamento e pedido compartilham o mesmo registro (status QUOTE →
+// demais estágios), evitando redigitação ao converter orçamento em
+// pedido — simplificação registrada em docs/product/decision-log.md.
+// ────────────────────────────────────────────────────────────────
+
+enum SalesChannel {
+  STORE
+  SITE
+  WHATSAPP
+  PHONE
+  OTHER
+}
+
+enum SalesOrderStatus {
+  QUOTE
+  NEGOTIATION
+  CONFIRMED
+  PAID
+  SEPARATION
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+model SalesOrder {
+  id            String           @id @default(uuid())
+  tenantId      String           @map("tenant_id")
+  branchId      String?          @map("branch_id")
+  customerId    String?          @map("customer_id")
+  sellerId      String?          @map("seller_id")
+  channel       SalesChannel     @default(STORE)
+  status        SalesOrderStatus @default(QUOTE)
+  subtotalCents Int              @default(0) @map("subtotal_cents")
+  discountCents Int              @default(0) @map("discount_cents")
+  shippingCents Int              @default(0) @map("shipping_cents")
+  totalCents    Int              @default(0) @map("total_cents")
+  notesInternal String?          @map("notes_internal")
+  notesCustomer String?          @map("notes_customer")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  tenant             Tenant              @relation(fields: [tenantId], references: [id])
+  customer           Customer?           @relation(fields: [customerId], references: [id])
+  items              SalesOrderItem[]
+  payments           Payment[]
+  refunds            Refund[]
+  returns            Return[]
+  accountsReceivable AccountReceivable[]
+  commissionEntries  CommissionEntry[]
+
+  @@index([tenantId, status])
+  @@map("sales_orders")
+}
+
+model SalesOrderItem {
+  id               String @id @default(uuid())
+  salesOrderId     String @map("sales_order_id")
+  productVariantId String @map("product_variant_id")
+  quantity         Int
+  unitPriceCents   Int    @map("unit_price_cents")
+  discountCents    Int    @default(0) @map("discount_cents")
+  totalCents       Int    @map("total_cents")
+
+  salesOrder     SalesOrder     @relation(fields: [salesOrderId], references: [id])
+  productVariant ProductVariant @relation(fields: [productVariantId], references: [id])
+
+  @@map("sales_order_items")
+}
+
+enum PaymentMethod {
+  PIX
+  CASH
+  CARD
+  INVOICE
+  MANUAL
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  REFUNDED
+}
+
+model Payment {
+  id           String        @id @default(uuid())
+  tenantId     String        @map("tenant_id")
+  salesOrderId String        @map("sales_order_id")
+  method       PaymentMethod
+  amountCents  Int           @map("amount_cents")
+  status       PaymentStatus @default(PENDING)
+  paidAt       DateTime?     @map("paid_at")
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  tenant     Tenant     @relation(fields: [tenantId], references: [id])
+  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id])
+
+  @@map("payments")
+}
+
+model Refund {
+  id           String   @id @default(uuid())
+  salesOrderId String   @map("sales_order_id")
+  amountCents  Int      @map("amount_cents")
+  reason       String?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id])
+
+  @@map("refunds")
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+model Return {
+  id           String       @id @default(uuid())
+  salesOrderId String       @map("sales_order_id")
+  reason       String?
+  status       ReturnStatus @default(REQUESTED)
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  salesOrder SalesOrder @relation(fields: [salesOrderId], references: [id])
+
+  @@map("returns")
+}
+
+// ────────────────────────────────────────────────────────────────
+// Compras — Marco 4 (seção 13)
+// ────────────────────────────────────────────────────────────────
+
+enum PurchaseRequestStatus {
+  OPEN
+  CONVERTED
+  CANCELLED
+}
+
+model PurchaseRequest {
+  id            String                @id @default(uuid())
+  tenantId      String                @map("tenant_id")
+  requestedById String?               @map("requested_by_id")
+  status        PurchaseRequestStatus @default(OPEN)
+  notes         String?
+  createdAt     DateTime              @default(now()) @map("created_at")
+
+  tenant Tenant                @relation(fields: [tenantId], references: [id])
+  items  PurchaseRequestItem[]
+
+  @@map("purchase_requests")
+}
+
+model PurchaseRequestItem {
+  id                String @id @default(uuid())
+  purchaseRequestId String @map("purchase_request_id")
+  productVariantId  String @map("product_variant_id")
+  quantity          Int
+
+  purchaseRequest PurchaseRequest @relation(fields: [purchaseRequestId], references: [id])
+  productVariant  ProductVariant  @relation(fields: [productVariantId], references: [id])
+
+  @@map("purchase_request_items")
+}
+
+enum PurchaseOrderStatus {
+  REQUESTED
+  QUOTING
+  APPROVED
+  ORDERED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+model PurchaseOrder {
+  id            String              @id @default(uuid())
+  tenantId      String              @map("tenant_id")
+  supplierId    String              @map("supplier_id")
+  status        PurchaseOrderStatus @default(REQUESTED)
+  expectedAt    DateTime?           @map("expected_at")
+  subtotalCents Int                 @default(0) @map("subtotal_cents")
+  freightCents  Int                 @default(0) @map("freight_cents")
+  totalCents    Int                 @default(0) @map("total_cents")
+  createdAt     DateTime            @default(now()) @map("created_at")
+
+  tenant          Tenant              @relation(fields: [tenantId], references: [id])
+  supplier        Supplier            @relation(fields: [supplierId], references: [id])
+  items           PurchaseOrderItem[]
+  goodsReceipts   GoodsReceipt[]
+  accountsPayable AccountPayable[]
+
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id               String @id @default(uuid())
+  purchaseOrderId  String @map("purchase_order_id")
+  productVariantId String @map("product_variant_id")
+  quantity         Int
+  unitCostCents    Int    @map("unit_cost_cents")
+  receivedQuantity Int    @default(0) @map("received_quantity")
+
+  purchaseOrder  PurchaseOrder  @relation(fields: [purchaseOrderId], references: [id])
+  productVariant ProductVariant @relation(fields: [productVariantId], references: [id])
+
+  @@map("purchase_order_items")
+}
+
+model GoodsReceipt {
+  id              String   @id @default(uuid())
+  purchaseOrderId String   @map("purchase_order_id")
+  receivedById    String?  @map("received_by_id")
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+
+  @@map("goods_receipts")
+}
+
+// ────────────────────────────────────────────────────────────────
+// Financeiro — Marco 4 (seção 15)
+// ────────────────────────────────────────────────────────────────
+
+model CostCenter {
+  id       String @id @default(uuid())
+  tenantId String @map("tenant_id")
+  name     String
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  accountsPayable AccountPayable[]
+
+  @@map("cost_centers")
+}
+
+enum FinanceDocumentStatus {
+  PLANNED
+  APPROVED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  RENEGOTIATED
+  CANCELLED
+}
+
+model AccountPayable {
+  id              String                @id @default(uuid())
+  tenantId        String                @map("tenant_id")
+  supplierId      String?               @map("supplier_id")
+  purchaseOrderId String?               @map("purchase_order_id")
+  costCenterId    String?               @map("cost_center_id")
+  description     String
+  totalCents      Int                   @map("total_cents")
+  issueDate       DateTime              @map("issue_date")
+  dueDate         DateTime              @map("due_date")
+  status          FinanceDocumentStatus @default(PLANNED)
+  createdAt       DateTime              @default(now()) @map("created_at")
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  supplier      Supplier?      @relation(fields: [supplierId], references: [id])
+  purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id])
+  costCenter    CostCenter?    @relation(fields: [costCenterId], references: [id])
+  installments  Installment[]
+
+  @@map("accounts_payable")
+}
+
+model AccountReceivable {
+  id             String                @id @default(uuid())
+  tenantId       String                @map("tenant_id")
+  customerId     String?               @map("customer_id")
+  salesOrderId   String?               @map("sales_order_id")
+  serviceOrderId String?               @map("service_order_id")
+  description    String
+  totalCents     Int                   @map("total_cents")
+  issueDate      DateTime              @map("issue_date")
+  dueDate        DateTime              @map("due_date")
+  status         FinanceDocumentStatus @default(PLANNED)
+  createdAt      DateTime              @default(now()) @map("created_at")
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id])
+  customer     Customer?     @relation(fields: [customerId], references: [id])
+  salesOrder   SalesOrder?   @relation(fields: [salesOrderId], references: [id])
+  serviceOrder ServiceOrder? @relation(fields: [serviceOrderId], references: [id])
+  installments Installment[]
+
+  @@map("accounts_receivable")
+}
+
+model Installment {
+  id                  String                @id @default(uuid())
+  tenantId            String                @map("tenant_id")
+  accountPayableId    String?               @map("account_payable_id")
+  accountReceivableId String?               @map("account_receivable_id")
+  number              Int
+  amountCents         Int                   @map("amount_cents")
+  dueDate             DateTime              @map("due_date")
+  paidAmountCents     Int                   @default(0) @map("paid_amount_cents")
+  paidAt              DateTime?             @map("paid_at")
+  status              FinanceDocumentStatus @default(PLANNED)
+
+  tenant            Tenant                 @relation(fields: [tenantId], references: [id])
+  accountPayable    AccountPayable?        @relation(fields: [accountPayableId], references: [id])
+  accountReceivable AccountReceivable?     @relation(fields: [accountReceivableId], references: [id])
+  transactions      FinancialTransaction[]
+
+  @@map("installments")
+}
+
+enum CashAccountKind {
+  CASH
+  BANK
+}
+
+model CashAccount {
+  id       String          @id @default(uuid())
+  tenantId String          @map("tenant_id")
+  name     String
+  kind     CashAccountKind @default(CASH)
+
+  tenant       Tenant                 @relation(fields: [tenantId], references: [id])
+  sessions     CashSession[]
+  transactions FinancialTransaction[]
+
+  @@map("cash_accounts")
+}
+
+model CashSession {
+  id                 String    @id @default(uuid())
+  tenantId           String    @map("tenant_id")
+  cashAccountId      String    @map("cash_account_id")
+  openedById         String?   @map("opened_by_id")
+  openedAt           DateTime  @default(now()) @map("opened_at")
+  closedAt           DateTime? @map("closed_at")
+  openingAmountCents Int       @map("opening_amount_cents")
+  closingAmountCents Int?      @map("closing_amount_cents")
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+  cashAccount CashAccount @relation(fields: [cashAccountId], references: [id])
+
+  @@map("cash_sessions")
+}
+
+enum FinancialTransactionType {
+  INFLOW
+  OUTFLOW
+}
+
+model FinancialTransaction {
+  id            String                   @id @default(uuid())
+  tenantId      String                   @map("tenant_id")
+  cashAccountId String?                  @map("cash_account_id")
+  installmentId String?                  @map("installment_id")
+  type          FinancialTransactionType
+  amountCents   Int                      @map("amount_cents")
+  description   String?
+  createdAt     DateTime                 @default(now()) @map("created_at")
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  cashAccount CashAccount? @relation(fields: [cashAccountId], references: [id])
+  installment Installment? @relation(fields: [installmentId], references: [id])
+
+  @@map("financial_transactions")
+}
+
+// ────────────────────────────────────────────────────────────────
+// Assistência técnica — Marco 5 (seção 14)
+// ────────────────────────────────────────────────────────────────
+
+model Equipment {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  customerId  String   @map("customer_id")
+  kind        String
+  brand       String?
+  model       String?
+  serial      String?
+  accessories String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  customer      Customer       @relation(fields: [customerId], references: [id])
+  serviceOrders ServiceOrder[]
+
+  @@map("equipments")
+}
+
+enum ServiceOrderStatus {
+  PRE_ATTENDANCE
+  RECEIVED
+  TRIAGE
+  DIAGNOSIS
+  AWAITING_QUOTE
+  QUOTE_SENT
+  APPROVED
+  REJECTED
+  AWAITING_PART
+  IN_REPAIR
+  TESTING
+  READY
+  DELIVERED
+  WARRANTY_RETURN
+}
+
+enum ServicePriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model ServiceOrder {
+  id            String             @id @default(uuid())
+  tenantId      String             @map("tenant_id")
+  branchId      String?            @map("branch_id")
+  customerId    String             @map("customer_id")
+  equipmentId   String             @map("equipment_id")
+  technicianId  String?            @map("technician_id")
+  warrantyRefId String?            @map("warranty_ref_id")
+  status        ServiceOrderStatus @default(PRE_ATTENDANCE)
+  priority      ServicePriority    @default(NORMAL)
+  reportedIssue String
+  diagnosis     String?
+  solution      String?
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  tenant             Tenant              @relation(fields: [tenantId], references: [id])
+  customer           Customer            @relation(fields: [customerId], references: [id])
+  equipment          Equipment           @relation(fields: [equipmentId], references: [id])
+  warrantyRef        ServiceOrder?       @relation("ServiceWarranty", fields: [warrantyRefId], references: [id])
+  warrantyReturns    ServiceOrder[]      @relation("ServiceWarranty")
+  estimates          ServiceEstimate[]
+  parts              ServicePart[]
+  labor              ServiceLabor[]
+  checklists         ServiceChecklist[]
+  accountsReceivable AccountReceivable[]
+  commissionEntries  CommissionEntry[]
+  activities         Activity[]
+
+  @@index([tenantId, status])
+  @@map("service_orders")
+}
+
+enum ServiceEstimateStatus {
+  DRAFT
+  SENT
+  APPROVED
+  REJECTED
+}
+
+model ServiceEstimate {
+  id             String                @id @default(uuid())
+  serviceOrderId String                @map("service_order_id")
+  laborCents     Int                   @default(0) @map("labor_cents")
+  partsCents     Int                   @default(0) @map("parts_cents")
+  totalCents     Int                   @default(0) @map("total_cents")
+  validUntil     DateTime?             @map("valid_until")
+  status         ServiceEstimateStatus @default(DRAFT)
+  approvedAt     DateTime?             @map("approved_at")
+  createdAt      DateTime              @default(now()) @map("created_at")
+
+  serviceOrder ServiceOrder @relation(fields: [serviceOrderId], references: [id])
+
+  @@map("service_estimates")
+}
+
+model ServicePart {
+  id               String   @id @default(uuid())
+  serviceOrderId   String   @map("service_order_id")
+  productVariantId String   @map("product_variant_id")
+  serialNumberId   String?  @map("serial_number_id")
+  stockMovementId  String?  @map("stock_movement_id")
+  quantity         Int      @default(1)
+  unitCostCents    Int?     @map("unit_cost_cents")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  serviceOrder   ServiceOrder   @relation(fields: [serviceOrderId], references: [id])
+  productVariant ProductVariant @relation(fields: [productVariantId], references: [id])
+
+  @@map("service_parts")
+}
+
+model ServiceLabor {
+  id             String   @id @default(uuid())
+  serviceOrderId String   @map("service_order_id")
+  description    String
+  hours          Decimal? @db.Decimal(6, 2)
+  amountCents    Int      @map("amount_cents")
+
+  serviceOrder ServiceOrder @relation(fields: [serviceOrderId], references: [id])
+
+  @@map("service_labor")
+}
+
+model ServiceChecklist {
+  id             String   @id @default(uuid())
+  serviceOrderId String   @map("service_order_id")
+  stage          String // RECEIVING | TESTING
+  items          Json // [{ label, checked }]
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  serviceOrder ServiceOrder @relation(fields: [serviceOrderId], references: [id])
+
+  @@map("service_checklists")
+}
+
+enum RmaStatus {
+  OPEN
+  SENT
+  RESOLVED
+  REJECTED
+}
+
+model Rma {
+  id         String    @id @default(uuid())
+  tenantId   String    @map("tenant_id")
+  supplierId String?   @map("supplier_id")
+  reason     String
+  status     RmaStatus @default(OPEN)
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@map("rmas")
+}
+
+// ────────────────────────────────────────────────────────────────
+// CRM comercial e comissão — Marco 6 (seções 16 e 17)
+// ────────────────────────────────────────────────────────────────
+
+model Pipeline {
+  id       String @id @default(uuid())
+  tenantId String @map("tenant_id")
+  name     String
+
+  tenant        Tenant          @relation(fields: [tenantId], references: [id])
+  stages        PipelineStage[]
+  opportunities Opportunity[]
+
+  @@map("pipelines")
+}
+
+model PipelineStage {
+  id         String @id @default(uuid())
+  pipelineId String @map("pipeline_id")
+  name       String
+  order      Int
+
+  pipeline      Pipeline      @relation(fields: [pipelineId], references: [id])
+  opportunities Opportunity[]
+
+  @@map("pipeline_stages")
+}
+
+model Lead {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  name      String
+  phone     String?
+  email     String?
+  source    String?
+  ownerId   String?  @map("owner_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant        Tenant        @relation(fields: [tenantId], references: [id])
+  opportunities Opportunity[]
+  activities    Activity[]
+
+  @@map("leads")
+}
+
+enum OpportunityStatus {
+  OPEN
+  WON
+  LOST
+}
+
+model Opportunity {
+  id             String            @id @default(uuid())
+  tenantId       String            @map("tenant_id")
+  pipelineId     String            @map("pipeline_id")
+  stageId        String            @map("stage_id")
+  customerId     String?           @map("customer_id")
+  leadId         String?           @map("lead_id")
+  ownerId        String?           @map("owner_id")
+  title          String
+  valueCents     Int?              @map("value_cents")
+  probability    Int?
+  status         OpportunityStatus @default(OPEN)
+  lostReason     String?           @map("lost_reason")
+  salesOrderId   String?           @map("sales_order_id")
+  serviceOrderId String?           @map("service_order_id")
+  createdAt      DateTime          @default(now()) @map("created_at")
+
+  tenant     Tenant        @relation(fields: [tenantId], references: [id])
+  pipeline   Pipeline      @relation(fields: [pipelineId], references: [id])
+  stage      PipelineStage @relation(fields: [stageId], references: [id])
+  customer   Customer?     @relation(fields: [customerId], references: [id])
+  lead       Lead?         @relation(fields: [leadId], references: [id])
+  activities Activity[]
+
+  @@map("opportunities")
+}
+
+enum ActivityType {
+  CALL
+  WHATSAPP
+  EMAIL
+  VISIT
+  NOTE
+  TASK
+}
+
+model Activity {
+  id             String       @id @default(uuid())
+  tenantId       String       @map("tenant_id")
+  leadId         String?      @map("lead_id")
+  opportunityId  String?      @map("opportunity_id")
+  serviceOrderId String?      @map("service_order_id")
+  type           ActivityType
+  notes          String?
+  dueAt          DateTime?    @map("due_at")
+  doneAt         DateTime?    @map("done_at")
+  userId         String?      @map("user_id")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id])
+  lead         Lead?         @relation(fields: [leadId], references: [id])
+  opportunity  Opportunity?  @relation(fields: [opportunityId], references: [id])
+  serviceOrder ServiceOrder? @relation(fields: [serviceOrderId], references: [id])
+
+  @@map("activities")
+}
+
+enum CommissionBasis {
+  REVENUE
+  RECEIPT
+  PROFIT
+  ITEM
+}
+
+model CommissionRule {
+  id               String          @id @default(uuid())
+  tenantId         String          @map("tenant_id")
+  name             String
+  basis            CommissionBasis @default(REVENUE)
+  percent          Decimal?        @db.Decimal(5, 2)
+  fixedAmountCents Int?            @map("fixed_amount_cents")
+  validFrom        DateTime        @map("valid_from")
+  validTo          DateTime?       @map("valid_to")
+  createdAt        DateTime        @default(now()) @map("created_at")
+
+  tenant  Tenant            @relation(fields: [tenantId], references: [id])
+  entries CommissionEntry[]
+
+  @@map("commission_rules")
+}
+
+enum CommissionEntryStatus {
+  PENDING
+  CLOSED
+  PAID
+  REVERSED
+}
+
+model CommissionEntry {
+  id              String                @id @default(uuid())
+  tenantId        String                @map("tenant_id")
+  ruleId          String                @map("rule_id")
+  sellerProfileId String                @map("seller_profile_id")
+  salesOrderId    String?               @map("sales_order_id")
+  serviceOrderId  String?               @map("service_order_id")
+  baseAmountCents Int                   @map("base_amount_cents")
+  amountCents     Int                   @map("amount_cents")
+  status          CommissionEntryStatus @default(PENDING)
+  createdAt       DateTime              @default(now()) @map("created_at")
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  rule          CommissionRule @relation(fields: [ruleId], references: [id])
+  sellerProfile SellerProfile  @relation(fields: [sellerProfileId], references: [id])
+  salesOrder    SalesOrder?    @relation(fields: [salesOrderId], references: [id])
+  serviceOrder  ServiceOrder?  @relation(fields: [serviceOrderId], references: [id])
+
+  @@map("commission_entries")
 }
