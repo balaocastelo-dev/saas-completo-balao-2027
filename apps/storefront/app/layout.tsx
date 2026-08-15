@@ -17,7 +17,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR">
-      <body className="flex min-h-screen flex-col text-slate-900">
+      <body className="flex min-h-screen flex-col text-slate-100">
         <DemoBanner />
         <SiteHeader />
         <main className="flex-1">{children}</main>

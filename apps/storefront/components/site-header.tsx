@@ -1,30 +1,40 @@
+import Image from "next/image";
+import { TopBar } from "@/components/top-bar";
+
 const NAV_ITEMS = [
-  "Notebooks",
-  "Hardware",
-  "Periféricos",
-  "Gamer",
-  "Seminovos",
-  "Assistência Técnica",
+  { label: "Computadores", href: "#" },
+  { label: "Notebooks", href: "#" },
+  { label: "Hardware", href: "#" },
+  { label: "Periféricos", href: "#" },
+  { label: "Monitores", href: "#" },
+  { label: "Games", href: "#" },
+  { label: "Impressão", href: "#" },
+  { label: "Segurança", href: "#" },
+  { label: "Seminovos", href: "#" },
+  { label: "Licenças", href: "#" },
 ];
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-slate-200 bg-white">
+    <header className="sticky top-0 z-30 border-b border-panel-border bg-[#090b11]/95 backdrop-blur">
+      <TopBar />
       <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-4">
-        <a href="/" className="flex items-center gap-2 shrink-0">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">
-            BI
-          </span>
-          <span className="text-lg font-bold leading-tight text-slate-900">
-            Balão<span className="text-brand"> da Informática</span>
-          </span>
+        <a href="/" className="flex shrink-0 items-center">
+          <Image
+            src="/logo.png"
+            alt="Balão da Informática"
+            width={160}
+            height={49}
+            priority
+            className="h-10 w-auto"
+          />
         </a>
 
         <div className="hidden flex-1 md:block">
           <input
             type="search"
             placeholder="Buscar produtos, marcas, categorias..."
-            className="w-full rounded-md border border-slate-300 px-4 py-2 text-sm focus:border-brand focus:outline-none"
+            className="w-full rounded-md border border-panel-border bg-black/30 px-4 py-2 text-sm text-white placeholder:text-muted focus:border-brand focus:outline-none"
           />
         </div>
 
@@ -32,20 +42,20 @@ export function SiteHeader() {
           href="https://wa.me/5519987510267"
           target="_blank"
           rel="noreferrer"
-          className="hidden shrink-0 rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 sm:block"
+          className="hidden shrink-0 rounded-md bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-dark sm:block"
         >
           WhatsApp
         </a>
       </div>
-      <nav className="border-t border-slate-100">
-        <div className="mx-auto flex max-w-6xl gap-6 overflow-x-auto px-4 py-2 text-sm font-medium text-slate-600">
+      <nav className="border-t border-panel-border">
+        <div className="mx-auto flex max-w-6xl gap-6 overflow-x-auto px-4 py-2 text-sm font-medium text-slate-300">
           {NAV_ITEMS.map((item) => (
             <a
-              key={item}
-              href="#"
+              key={item.label}
+              href={item.href}
               className="whitespace-nowrap hover:text-brand"
             >
-              {item}
+              {item.label}
             </a>
           ))}
         </div>

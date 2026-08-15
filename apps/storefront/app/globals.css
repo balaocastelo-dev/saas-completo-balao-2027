@@ -3,11 +3,19 @@
 @tailwind utilities;
 
 :root {
-  --color-brand: #f97316;
-  --color-brand-dark: #c2410c;
-  --color-brand-light: #fed7aa;
+  --color-brand: #e60012;
+  --color-brand-dark: #b0000d;
+  --color-brand-light: #ff4d5a;
+  --color-bg: #090b11;
+  --color-bg-soft: #0f172a;
+  --color-panel: #0a101dcc;
+  --color-border: #ffffff1a;
+  --color-text: #f8fafc;
+  --color-muted: #94a3b8;
 }
 
 body {
-  background-color: #f8fafc;
+  background: linear-gradient(180deg, #060913 0%, #0b1324 34%, #121a2b 100%);
+  background-attachment: fixed;
+  color: var(--color-text);
 }

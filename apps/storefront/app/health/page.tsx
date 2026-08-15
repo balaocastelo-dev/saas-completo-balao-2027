@@ -10,24 +10,24 @@ const SERVICES = [
 export default function HealthPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="mb-1 text-2xl font-bold text-slate-900">
+      <h1 className="mb-1 text-2xl font-bold text-white">
         Status dos serviços
       </h1>
-      <p className="mb-6 text-sm text-slate-500">
+      <p className="mb-6 text-sm text-muted">
         Painel de saúde do ambiente local — Marco 1 em construção.
       </p>
-      <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+      <ul className="divide-y divide-panel-border rounded-lg border border-panel-border bg-panel">
         {SERVICES.map((service) => (
           <li
             key={service.name}
             className="flex items-center justify-between px-4 py-3 text-sm"
           >
-            <span className="text-slate-700">{service.name}</span>
+            <span className="text-slate-200">{service.name}</span>
             <span
               className={
                 service.status === "ok"
-                  ? "rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700"
-                  : "rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700"
+                  ? "rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-400"
+                  : "rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-medium text-amber-400"
               }
             >
               {service.status === "ok" ? "operacional" : "aguardando infra"}

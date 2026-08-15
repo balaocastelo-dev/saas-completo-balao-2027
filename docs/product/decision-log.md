@@ -18,3 +18,18 @@ Registro de decisões aprovadas pelo proprietário ao longo dos marcos.
 - Nenhuma integração externa real foi ativada; chaves presentes em
   `super env.env` ficam documentadas como disponíveis, mas adaptadores nascem em
   modo mock/sandbox por padrão (princípio 10/11 do prompt mestre).
+
+## 2026-08-15 — Identidade visual do storefront alinhada ao site atual
+
+- Proprietário pediu que a home se pareça com `www.balao.info` e use o
+  logotipo original.
+- Logotipo oficial baixado de `https://www.balao.info/logo.png` (arquivo
+  público do próprio site da empresa) e aplicado em `apps/storefront/public/logo.png`.
+- Paleta extraída das variáveis CSS reais do site (`--home-accent: #e60012`,
+  fundo escuro em gradiente `#060913 → #0b1324 → #121a2b`) e replicada como
+  tokens de marca (`--color-brand`, `--color-bg`) no storefront.
+- Estrutura da home (topo com telefone/WhatsApp/endereço, navegação por
+  departamentos, hero, grade de departamentos, produtos em destaque, bloco de
+  loja física) espelha a organização do site atual usando dados reais da
+  empresa (endereço, telefone, horário, CNPJ). Catálogo de produtos
+  permanece fictício até integração com o catálogo oficial.
